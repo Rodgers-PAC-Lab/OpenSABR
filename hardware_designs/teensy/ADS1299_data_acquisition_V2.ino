@@ -57,6 +57,8 @@
 // 7/15/24 - Added impedance testing, fcn. config_impedance_test(), called from
 //   setup_adc().
 
+// 11/20/25 - Changed some pin assignments to deal with the burnt out pins on Bill's original Teensy
+
 
 // To do:
 // - PKT_ERROR is not being handled by LV, e.g. in S command without previous U.
@@ -71,49 +73,55 @@
 
 #include "math.h" // for Pi and sin()
 
-#include "src\LVDataHeader_V3\LVDataHeader_V3.h"
+#include "LVDataHeader_V3.h"
 
 
 
-const String ProgName = "ADS1299 V2B";
-const String dateStr  = "240719";
+const String ProgName = "ADS1299 V2C";
+const String dateStr  = "251120";
 
 // *************************** TEXTURED WALKWAY V1 BOARD ****************************
 
 //ADS1299 Teensy control lines
-const int ADS_CS     =    33;  //neg true
-const int ADS_RESET  =    24;  //neg true
-const int ADS_START  =    25;  //pos true
-const int ADS_DRDY   =    26;  //Falling transition signals data ready
+const int ADS_CS     =    5;  //neg true
+const int ADS_RESET  =    6;  //neg true
+const int ADS_START  =    4;  //pos true start/cs pin on j3
+const int ADS_DRDY   =    3;  //Falling transition signals data ready
 
-const int DB0        =    27;  //debug output for ISR
-const int DB1        =    28;  //debug output for sample_loop()
-const int DATA_LED   =    29;  //active high
+const int DB0        =    17;  //debug output for ISR
+const int DB1        =    18;  //debug output for sample_loop()
+const int DATA_LED   =    15;  //active high
 // reserve const int SPKR_IN    =    30;  //trigger input, normally low
-const int POWER_LED  =    31;  //active high
-const int TRIG_IN    =    32;  //trigger input, normally low
+const int POWER_LED  =    16;  //active high
+const int TRIG_IN    =    14;  //trigger input, normally low
 
 // Connections to EXTRA IDC16 on PC board
 //	Fcn		Teen.	IDC16
-//	SCK				 9
-//	MOSI			10
-//	MISO			11
-//	CS		33		12
+//	SCK		13		 9  //reserved in SPI.h
+//	MOSI	11		10  //reserved in SPI.h
+//	MISO	12		11  //reserved in SPI.h
+//	CS		33		12  //reserved as pin 10 in SPI.h but we're not using that apparently
 //	RESET	24		13
 //	START	25		14
 //	DRDY	26		15
 //	GND				 8
 //	TRIG_IN	32		 3  //goes through HC14 Schmidt trigger inverter.
 
+// Connections to optional USB debugger
+//	Teensy		Debugger
+//	3.3V		Vin
+//	0 [RX1]		TX
+//	1 [TX1]		RX
+//	GND			GND
 
 //ADS1299 software commands - datasheet p.40
 const byte SDATAC = 0x11;	// stop data continuous
 const byte START  = 0x08;	// start conversion
 const byte STOP   = 0x0A;	// stop conversion
 const byte RDATAC = 0x10;	// enable read data continuous
-const byte RREG   = 0x20;	// read register; must be ORed with x xxxx start address
+const byte RREG   = 0x20;	// must be ORed with x xxxx start address
 							// 2nd byte = #registers to read-1, 000x xxxx
-const byte WREG   = 0x40;	// write register; same comments as above
+const byte WREG   = 0x40;	// same comments as above
 
 
 // ADS1299 REGISTER ADDRESSES
@@ -172,8 +180,8 @@ struct debug_info_t {
 };
 
 // Specs of the ADS1299 ADC
-// tclk, the master clock, is 2.048MHz, 488ns period.
-// This is separate from the SPI clock.
+// tclk, the master clock, is 2.048MHz, 488ns period.  This is separate
+// from the SPI clock.
 const int16_t  ADC_REF_VOLTAGE_MV  =  4500;
 const int16_t  POS_FS              =  ADC_REF_VOLTAGE_MV; //mV at GAIN = 1.  Sent to LV in Q command
 const int16_t  NEG_FS              = -ADC_REF_VOLTAGE_MV; //mV at GAIN = 1
