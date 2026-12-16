@@ -165,3 +165,13 @@ conda deactivate && conda activate abra   # reload so PYTHONPATH takes effect
 ```
 
 Now ABRA should be installed. Check with `import abranalyais`
+
+### Using the Serial1 debugger
+Make sure the Adafruit CP2102N Friend is plugged into the interface PCB and connected to the 
+computer via USB-C. It will usually show up as ttyUSB0.
+
+Use a serial monitor like minicom or moserial to connect to the debugger with these settings:
+BAUD rate: 57600
+Data bits: 8
+Stop bits: 1 
+Parity bits: None
