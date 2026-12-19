@@ -130,7 +130,6 @@ class SerialReader(object):
         # Flush
         self.ser.flushInput()
         self.ser.flush()
-        self.ser.write(b';')
         
         # Stop data acquisition if it's already happening
         if self.verbose:
