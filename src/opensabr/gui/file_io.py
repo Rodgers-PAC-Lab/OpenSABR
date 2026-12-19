@@ -80,8 +80,13 @@ class FileWriter(object):
 
     def write_to_disk(self):
         """Write data to disk"""
+        # Write only chunks whose header has also arrived
+        # QueuePopper fills deq_data and deq_header from two separate
+        # queues, so either one can briefly be ahead of the other.
+        n_chunks_to_write = min(len(self.deq_data), len(self.deq_header))
+
         # Return immediately if nothing to do
-        if len(self.deq_data) == 0:
+        if n_chunks_to_write == 0:
             return
         
         # Otherwise write data until we run out
@@ -89,7 +94,8 @@ class FileWriter(object):
                 open(self.output_filename, 'ab') as data_out, 
                 open(self.output_header_filename, 'a') as headers_out
                 ):
-            while len(self.deq_data) > 0:
+            for n_chunk in range(n_chunks_to_write):
+                
                 ## Pop
                 # Pop the oldest data
                 data_chunk = self.deq_data.popleft()
